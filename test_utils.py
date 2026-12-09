@@ -1,0 +1,67 @@
+# test_utils.py
+"""Unit tests for utils.py (no trained model or network access required)"""
+
+import json
+import logging
+import os
+import tempfile
+import unittest
+
+from utils import PacketAnalyzer, save_alert, setup_logging
+
+
+class TestSetupLogging(unittest.TestCase):
+    def setUp(self):
+        self.logger = logging.getLogger('NIDS')
+        self._saved = list(self.logger.handlers)
+        self.logger.handlers = []
+
+    def tearDown(self):
+        for handler in self.logger.handlers:
+            handler.close()
+        self.logger.handlers = self._saved
+
+    def test_repeated_calls_do_not_stack_handlers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = {
+                'log_file': os.path.join(tmp, 'nids.log'),
+                'log_format': '%(message)s',
+            }
+            setup_logging(config)
+            count = len(self.logger.handlers)
+            setup_logging(config)
+            self.assertEqual(len(self.logger.handlers), count)
+
+
+class TestSaveAlert(unittest.TestCase):
+    def test_appends_and_does_not_mutate_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'alerts.json')
+            alert = {'type': 'x'}
+            save_alert(alert, path)
+            save_alert({'type': 'y'}, path)
+            self.assertNotIn('timestamp', alert)
+            with open(path) as f:
+                saved = json.load(f)
+            self.assertEqual([a['type'] for a in saved], ['x', 'y'])
+            self.assertFalse(os.path.exists(path + '.tmp'))
+
+    def test_recovers_from_non_list_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'alerts.json')
+            with open(path, 'w') as f:
+                json.dump({'unexpected': True}, f)
+            save_alert({'type': 'x'}, path)
+            with open(path) as f:
+                self.assertEqual(len(json.load(f)), 1)
+
+
+class TestAnalyzePayload(unittest.TestCase):
+    def test_str_and_bytes(self):
+        self.assertTrue(PacketAnalyzer.analyze_payload('1 UNION SELECT *'))
+        self.assertTrue(PacketAnalyzer.analyze_payload(b'<script>alert(1)'))
+        self.assertFalse(PacketAnalyzer.analyze_payload(b'GET / HTTP/1.1'))
+
+
+if __name__ == '__main__':
+    unittest.main()

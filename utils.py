@@ -4,6 +4,7 @@
 import logging
 from logging.handlers import RotatingFileHandler
 import json
+import os
 import time
 from datetime import datetime
 
@@ -11,6 +12,11 @@ def setup_logging(config):
     """Set up logging configuration"""
     logger = logging.getLogger('NIDS')
     logger.setLevel(logging.INFO)
+
+    # Calling this more than once must not stack handlers, otherwise every
+    # message is emitted once per call.
+    if logger.handlers:
+        return logger
 
     # Create handlers
     file_handler = RotatingFileHandler(
@@ -39,11 +45,20 @@ def save_alert(alert_data, filename='alerts.json'):
     except (FileNotFoundError, json.JSONDecodeError):
         alerts = []
 
-    alert_data['timestamp'] = datetime.now().isoformat()
-    alerts.append(alert_data)
+    if not isinstance(alerts, list):
+        alerts = []
 
-    with open(filename, 'w') as f:
+    # Copy so the caller's dict is not modified as a side effect.
+    alert = dict(alert_data)
+    alert['timestamp'] = datetime.now().isoformat()
+    alerts.append(alert)
+
+    # Write to a temporary file and rename, so an interrupted write cannot
+    # leave a truncated alerts file behind.
+    tmp_name = f"{filename}.tmp"
+    with open(tmp_name, 'w') as f:
         json.dump(alerts, f, indent=4)
+    os.replace(tmp_name, filename)
 
 class PacketAnalyzer:
     """Analyze network packets for specific patterns"""
@@ -61,6 +76,8 @@ class PacketAnalyzer:
     @staticmethod
     def analyze_payload(payload):
         """Analyze packet payload for suspicious patterns"""
+        if isinstance(payload, (bytes, bytearray)):
+            payload = bytes(payload).decode('utf-8', errors='replace')
         suspicious_patterns = [
             'eval(',
             'exec(',
