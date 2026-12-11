@@ -5,7 +5,32 @@ import logging
 from logging.handlers import RotatingFileHandler
 import json
 import os
+import re
 from datetime import datetime, timezone
+from urllib.parse import unquote_plus
+
+# Matched against the normalised payload (decoded, lower case, single spaces).
+SUSPICIOUS_PATTERNS = [
+    re.compile(pattern) for pattern in (
+        r'\beval ?\(',
+        r'\bexec ?\(',
+        r'<script\b',
+        r'\bunion (?:all |distinct )?select\b',
+        r'\bdrop table\b',
+    )
+]
+
+def normalise_payload(payload):
+    """Undo common ways of hiding an attack string from a text match
+
+    Percent-decodes twice (to catch double encoding), turns inline SQL comments
+    into spaces, collapses runs of whitespace and lower-cases the result.
+    """
+    for _ in range(2):
+        payload = unquote_plus(payload)
+    # Bounded, so a payload full of unclosed "/*" cannot stall the analyser
+    payload = re.sub(r'/\*.{0,200}?\*/', ' ', payload, flags=re.DOTALL)
+    return re.sub(r'\s+', ' ', payload).lower()
 
 def setup_logging(config):
     """Set up logging configuration"""
@@ -83,14 +108,14 @@ class PacketAnalyzer:
         """Analyze packet payload for suspicious patterns"""
         if isinstance(payload, (bytes, bytearray)):
             payload = bytes(payload).decode('utf-8', errors='replace')
-        suspicious_patterns = [
-            'eval(',
-            'exec(',
-            '<script>',
-            'union select',
-            'drop table'
-        ]
-        return any(pattern in payload.lower() for pattern in suspicious_patterns)
+        # Check the decoded text too: unquote_plus turns "+" into a space, and
+        # stripping comments can remove code that sits between "/*" and "*/".
+        candidates = (normalise_payload(payload), payload.lower())
+        return any(
+            pattern.search(text)
+            for pattern in SUSPICIOUS_PATTERNS
+            for text in candidates
+        )
 
 class AlertManager:
     """Manage and format security alerts"""

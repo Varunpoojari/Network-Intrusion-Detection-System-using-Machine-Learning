@@ -83,6 +83,23 @@ class TestAnalyzePayload(unittest.TestCase):
         self.assertTrue(PacketAnalyzer.analyze_payload(b'<script>alert(1)'))
         self.assertFalse(PacketAnalyzer.analyze_payload(b'GET / HTTP/1.1'))
 
+    def test_sees_through_common_obfuscation(self):
+        for payload in (
+            'id=1%20UNION%20SELECT%20password',
+            'id=1+union+all+select+1',
+            'id=1 UNION/**/SELECT 2',
+            'q=1;DROP\t\n  TABLE users',
+            'x=%253Cscript%253Ealert(1)',
+            '<script src=//evil.example/x.js>',
+            'eval (atob(x))',
+            '/*<script>*/',
+        ):
+            self.assertTrue(PacketAnalyzer.analyze_payload(payload), payload)
+
+    def test_ignores_words_that_only_contain_a_pattern(self):
+        for payload in ('retrieval(1)', 'the credit union selected a vendor', 'backdrop tables'):
+            self.assertFalse(PacketAnalyzer.analyze_payload(payload), payload)
+
 
 if __name__ == '__main__':
     unittest.main()
