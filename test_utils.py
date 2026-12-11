@@ -7,7 +7,7 @@ import os
 import tempfile
 import unittest
 
-from utils import PacketAnalyzer, save_alert, setup_logging
+from utils import AlertManager, PacketAnalyzer, save_alert, setup_logging
 
 
 class TestSetupLogging(unittest.TestCase):
@@ -45,6 +45,27 @@ class TestSaveAlert(unittest.TestCase):
                 saved = json.load(f)
             self.assertEqual([a['type'] for a in saved], ['x', 'y'])
             self.assertFalse(os.path.exists(path + '.tmp'))
+
+    def test_keeps_the_detection_time(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'alerts.json')
+            save_alert({'type': 'x', 'timestamp': '2026-01-02T03:04:05+00:00'}, path)
+            save_alert({'type': 'y'}, path)
+            with open(path) as f:
+                saved = json.load(f)
+            self.assertEqual(saved[0]['timestamp'], '2026-01-02T03:04:05+00:00')
+            self.assertTrue(saved[1]['timestamp'].endswith('+00:00'))
+
+    def test_returned_alert_matches_the_saved_one(self):
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as tmp:
+            os.chdir(tmp)
+            try:
+                alert = AlertManager(logging.getLogger('test')).generate_alert('scan', {})
+                with open('alerts.json') as f:
+                    self.assertEqual(json.load(f), [alert])
+            finally:
+                os.chdir(cwd)
 
     def test_recovers_from_non_list_file(self):
         with tempfile.TemporaryDirectory() as tmp:

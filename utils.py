@@ -5,8 +5,7 @@ import logging
 from logging.handlers import RotatingFileHandler
 import json
 import os
-import time
-from datetime import datetime
+from datetime import datetime, timezone
 
 def setup_logging(config):
     """Set up logging configuration"""
@@ -37,6 +36,10 @@ def setup_logging(config):
 
     return logger
 
+def utc_timestamp():
+    """Current time as a timezone-aware ISO 8601 string"""
+    return datetime.now(timezone.utc).isoformat()
+
 def save_alert(alert_data, filename='alerts.json'):
     """Save alert data to JSON file"""
     try:
@@ -50,7 +53,9 @@ def save_alert(alert_data, filename='alerts.json'):
 
     # Copy so the caller's dict is not modified as a side effect.
     alert = dict(alert_data)
-    alert['timestamp'] = datetime.now().isoformat()
+    # Keep the detection time if the alert has one: the time of writing is not
+    # when the event happened, and replacing it would skew an incident timeline.
+    alert.setdefault('timestamp', utc_timestamp())
     alerts.append(alert)
 
     # Write to a temporary file and rename, so an interrupted write cannot
@@ -97,7 +102,7 @@ class AlertManager:
         """Generate formatted security alert"""
         alert = {
             'type': alert_type,
-            'timestamp': time.time(),
+            'timestamp': utc_timestamp(),
             'details': details
         }
         self.logger.warning(f"Security Alert: {alert_type}")
