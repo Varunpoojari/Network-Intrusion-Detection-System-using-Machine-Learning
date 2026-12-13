@@ -23,10 +23,10 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
-        run: pip install pytest ruff 
+        run: pip install -r requirements.txt pytest ruff
 
       - name: Lint
         run: ruff check --select E9,F63,F7,F82 .
 
       - name: Test
-        run: pytest test_utils.py
+        run: pytest test_utils.py test_nids.py

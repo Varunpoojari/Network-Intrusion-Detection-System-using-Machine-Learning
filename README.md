@@ -5,7 +5,9 @@
 ![Security](https://img.shields.io/badge/Security-Tools-red.svg)
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 
-A sophisticated machine learning-based Network Intrusion Detection System (NIDS) that monitors and analyzes network traffic in real-time to detect potential security threats and anomalies.
+A small machine learning Network Intrusion Detection System (NIDS) project.
+
+**Current status:** simulation mode only. A Random Forest is trained and evaluated on synthetic connection records; live packet capture is not implemented yet, so the scores say nothing about detection of real attacks. The feature list below describes the goal of the project.
 
 ## 🚀 Features
 
@@ -43,8 +45,8 @@ A sophisticated machine learning-based Network Intrusion Detection System (NIDS)
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/your-username/network-ids.git
-cd network-ids
+git clone https://github.com/Varunpoojari/Network-Intrusion-Detection-System-using-Machine-Learning.git
+cd Network-Intrusion-Detection-System-using-Machine-Learning
 ```
 
 2. Create and activate a virtual environment (optional but recommended):
@@ -66,28 +68,28 @@ Run the system in simulation mode (no root privileges required):
 python network_ids.py
 ```
 
-### Live Monitoring Mode
-Run with live network capture (requires root privileges):
+Use `-n` to change the number of synthetic records:
 ```bash
-sudo python live_network_ids.py
+python network_ids.py -n 20000
 ```
+Alerts are appended to `alerts.json`. Alert thresholds and model parameters are in `config.py`.
 
-### Configuration Options
-Modify the following parameters in the code:
-- `n_samples`: Number of training samples
-- `duration`: Monitoring duration
-- Network interface selection
-- Detection thresholds
+### Tests
+```bash
+pip install pytest
+pytest
+```
 
 ## 📊 Project Structure
 
 ```
-network-ids/
-├── network_ids.py           # Main simulation implementation
-├── live_network_ids.py      # Live monitoring implementation
-├── requirements.txt         # Package dependencies
-├── README.md               # Project documentation
-└── .gitignore             # Git ignore rules
+.
+├── network_ids.py      # Simulation mode: synthetic data, training, alerts
+├── utils.py            # Logging, alert storage, payload matching
+├── config.py           # Thresholds and model parameters
+├── test_nids.py        # Tests for the simulation and helpers
+├── test_utils.py       # Tests for utils.py
+└── requirements.txt
 ```
 
 ## 🛠️ Technical Details

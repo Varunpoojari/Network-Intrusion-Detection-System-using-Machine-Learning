@@ -13,8 +13,8 @@ Before installing the Network Intrusion Detection System, ensure you have:
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/your-username/network-ids.git
-cd network-ids
+git clone https://github.com/Varunpoojari/Network-Intrusion-Detection-System-using-Machine-Learning.git
+cd Network-Intrusion-Detection-System-using-Machine-Learning
 ```
 
 2. Create a virtual environment (recommended):
@@ -31,19 +31,19 @@ pip install -r requirements.txt
 ## Configuration
 
 1. Basic Configuration:
-   - Open `network_ids/config.py`
+   - Open `config.py`
    - Update `NETWORK_INTERFACE` to match your system
    - Adjust alert thresholds if needed
 
 2. Optional: Environment-specific settings
-   - Copy `.env.example` to `.env`
-   - Update variables as needed
+   - None: all settings are in `config.py`
 
 ## Verification
 
 Test your installation:
 ```bash
-python -m pytest tests/
+pip install pytest
+python -m pytest
 ```
 
 ## Troubleshooting

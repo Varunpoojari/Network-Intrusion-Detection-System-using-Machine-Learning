@@ -41,11 +41,14 @@ class NetworkIDS:
             y (numpy.ndarray): Training labels
         """
         
-    def monitor_traffic(self, duration=10):
-        """Monitor network traffic
+    def classify(self, X):
+        """Classify preprocessed records
         
         Args:
-            duration (int): Monitoring duration in seconds
+            X (numpy.ndarray): Features
+            
+        Returns:
+            list: (label, confidence) pairs
         """
 ```
 
@@ -161,34 +164,4 @@ def save_alert(alert_data, filename='alerts.json'):
 
 ## Examples
 
-### Basic Implementation
-
-```python
-from network_ids import NetworkIDS
-from utils import setup_logging, AlertManager
-
-# Initialize
-ids = NetworkIDS()
-logger = setup_logging(LOG_CONFIG)
-alert_manager = AlertManager(logger)
-
-# Train model
-df = ids.generate_sample_data()
-X, y = ids.preprocess_data(df)
-ids.train(X, y)
-
-# Start monitoring
-ids.monitor_traffic(duration=3600)
-```
-
-### Custom Alert Handling
-
-```python
-def custom_alert_handler(alert):
-    # Custom alert processing
-    print(f"Alert detected: {alert['type']}")
-    save_alert(alert)
-
-# Set custom handler
-ids.set_alert_handler(custom_alert_handler)
-```
+See [usage.md](usage.md#using-the-classes-directly).

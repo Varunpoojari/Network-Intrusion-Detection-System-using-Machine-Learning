@@ -6,17 +6,14 @@
 
 Run the system with simulated data:
 ```bash
-python network_ids/network_ids.py
+python network_ids.py
 ```
 
-### Live Monitoring
+Live packet capture is not implemented yet.
 
-Monitor live network traffic:
-```bash
-sudo python network_ids/live_network_ids.py
-```
+## Planned Features
 
-## Features and Options
+These describe the goal of the project; only the simulation mode above runs today.
 
 ### 1. Traffic Analysis
 - Packet size monitoring
@@ -59,34 +56,16 @@ LOG_CONFIG = {
 }
 ```
 
-## Example Use Cases
+## Using the Classes Directly
 
-### 1. Basic Network Monitoring
 ```python
 from network_ids import NetworkIDS
 
 ids = NetworkIDS()
-ids.monitor_traffic(duration=3600)  # Monitor for 1 hour
-```
-
-### 2. Custom Alert Handling
-```python
-from network_ids import NetworkIDS
-from utils import AlertManager
-
-ids = NetworkIDS()
-alert_manager = AlertManager()
-
-def custom_alert_handler(alert):
-    print(f"Alert: {alert['type']} - Confidence: {alert['confidence']}%")
-
-ids.set_alert_handler(custom_alert_handler)
-ids.monitor_traffic()
-```
-
-### 3. Analyzing Specific Protocols
-```python
-ids.monitor_traffic(protocols=['TCP', 'UDP'])
+X, y = ids.preprocess_data(ids.generate_sample_data(5000))
+ids.train(X, y)
+for label, confidence in ids.classify(X[:5]):
+    print(label, round(confidence, 2))
 ```
 
 ## Best Practices
