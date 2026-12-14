@@ -77,6 +77,19 @@ class TestSaveAlert(unittest.TestCase):
                 self.assertEqual(len(json.load(f)), 1)
 
 
+    def test_keeps_a_copy_of_an_unreadable_file(self):
+        for damaged in (b'[{"type": "earlier"', b'\xff\xfe\x00', b'{"a": 1}'):
+            with tempfile.TemporaryDirectory() as tmp:
+                path = os.path.join(tmp, 'alerts.json')
+                with open(path, 'wb') as f:
+                    f.write(damaged)
+                save_alert({'type': 'x'}, path)
+                backups = [n for n in os.listdir(tmp) if '.corrupt-' in n]
+                self.assertEqual(len(backups), 1)
+                with open(os.path.join(tmp, backups[0]), 'rb') as f:
+                    self.assertEqual(f.read(), damaged)
+
+
 class TestAnalyzePayload(unittest.TestCase):
     def test_str_and_bytes(self):
         self.assertTrue(PacketAnalyzer.analyze_payload('1 UNION SELECT *'))

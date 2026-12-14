@@ -65,16 +65,33 @@ def utc_timestamp():
     """Current time as a timezone-aware ISO 8601 string"""
     return datetime.now(timezone.utc).isoformat()
 
-def save_alert(alert_data, filename='alerts.json'):
-    """Save alert data to JSON file"""
+def _load_alerts(filename):
+    """Read the stored alerts, moving an unreadable file out of the way
+
+    A damaged alerts file is still evidence: it is renamed, never overwritten.
+    """
     try:
         with open(filename, 'r') as f:
             alerts = json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError):
-        alerts = []
+    except FileNotFoundError:
+        return []
+    except ValueError:  # invalid JSON, or bytes that are not text
+        alerts = None
 
-    if not isinstance(alerts, list):
-        alerts = []
+    if isinstance(alerts, list):
+        return alerts
+
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+    backup = f"{filename}.corrupt-{stamp}"
+    os.replace(filename, backup)
+    logging.getLogger('NIDS').error(
+        "Alerts file %s was unreadable; kept as %s", filename, backup
+    )
+    return []
+
+def save_alert(alert_data, filename='alerts.json'):
+    """Save alert data to JSON file"""
+    alerts = _load_alerts(filename)
 
     # Copy so the caller's dict is not modified as a side effect.
     alert = dict(alert_data)
